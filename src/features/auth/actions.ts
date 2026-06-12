@@ -54,9 +54,6 @@ export async function registerAction(data: RegisterFormData) {
       data: {
         first_name: result.data.firstName,
         last_name: result.data.lastName,
-        other_name: result.data.otherName || null,
-        programme: result.data.programme,
-        level: result.data.level,
       },
     },
   })
