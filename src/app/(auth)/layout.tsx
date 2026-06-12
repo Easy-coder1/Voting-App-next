@@ -1,4 +1,4 @@
-import Image from 'next/info'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Shield, Zap, Lock } from 'lucide-react'
 
