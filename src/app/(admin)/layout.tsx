@@ -1,8 +1,27 @@
+import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { LayoutDashboard, Users, CheckSquare, UserPlus, BarChart3, LogOut } from 'lucide-react'
 import { signOutAction } from '@/features/auth/actions'
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // Verify admin role on every admin page load
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) {
+    redirect('/login')
+  }
+  
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+    
+  if (!profile || profile.role !== 'admin') {
+    redirect('/dashboard')
+  }
   const navItems = [
     { name: 'Analytics', href: '/admin', icon: LayoutDashboard },
     { name: 'Members', href: '/admin/members', icon: Users },

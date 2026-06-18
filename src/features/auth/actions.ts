@@ -23,13 +23,47 @@ export async function loginAction(data: LoginFormData) {
   }
 
   // Determine user role and redirect
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, email')
     .eq('id', authData.user.id)
     .single()
 
-  const role = profile?.role || 'member'
+  // If profile doesn't exist, try to create it
+  if (profileError || !profile) {
+    const userEmail = authData.user.email || result.data.email
+    // Try to create the profile with upsert (won't fail if it already exists)
+    await supabase.from('profiles').upsert({
+      id: authData.user.id,
+      email: userEmail,
+      first_name: authData.user.user_metadata?.first_name || '',
+      last_name: authData.user.user_metadata?.last_name || '',
+      role: 'member',
+      approval_status: 'pending',
+      voting_rights: false,
+    }).maybeSingle()
+    
+    // If a specific admin email, check for it
+    if (userEmail && ['admin@nutfs.org', 'samuel@gmail.com'].includes(userEmail.toLowerCase())) {
+      await supabase.from('profiles').update({ role: 'admin' }).eq('id', authData.user.id)
+      const url = new URL('/admin', process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000')
+      redirect('/admin')
+    }
+    
+    redirect('/dashboard')
+  }
+
+  const role = profile.role || 'member'
+  
+  // If profile exists but role is 'member', check if this is an admin email anyway
+  if (role === 'member') {
+    const userEmail = authData.user.email || result.data.email
+    if (userEmail && ['admin@nutfs.org', 'samuel@gmail.com'].includes(userEmail.toLowerCase())) {
+      // Upgrade to admin
+      await supabase.from('profiles').update({ role: 'admin' }).eq('id', authData.user.id)
+      redirect('/admin')
+    }
+  }
   
   if (role === 'admin') {
     redirect('/admin')

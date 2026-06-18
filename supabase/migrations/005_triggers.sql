@@ -11,8 +11,8 @@ BEGIN
     new.email,
     COALESCE(new.raw_user_meta_data->>'first_name', ''),
     COALESCE(new.raw_user_meta_data->>'last_name', ''),
-    -- Optionally check for a specific admin email or set 'member' by default
-    CASE WHEN new.email = 'admin@nutfs.org' THEN 'admin' ELSE 'member' END,
+    -- Admins can be set by specific email (case-insensitive)
+    CASE WHEN LOWER(new.email) IN ('admin@nutfs.org', 'samuel@gmail.com') THEN 'admin' ELSE 'member' END,
     'pending',
     false
   );
