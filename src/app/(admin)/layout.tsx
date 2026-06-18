@@ -7,19 +7,27 @@ import { signOutAction } from '@/features/auth/actions'
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // Verify admin role on every admin page load
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  
+  console.log('[AdminLayout] auth user:', !!user, 'authError:', authError?.message)
   
   if (!user) {
     redirect('/login')
   }
   
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, email')
     .eq('id', user.id)
     .single()
+  
+  console.log('[AdminLayout] profile:', profile?.role, 'profileError:', profileError?.message)
+  
+  if (profileError || !profile) {
+    redirect('/dashboard')
+  }
     
-  if (!profile || profile.role !== 'admin') {
+  if (profile.role !== 'admin') {
     redirect('/dashboard')
   }
   const navItems = [

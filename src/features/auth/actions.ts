@@ -44,9 +44,8 @@ export async function loginAction(data: LoginFormData) {
     }).maybeSingle()
     
     // If a specific admin email, check for it
-    if (userEmail && ['admin@nutfs.org', 'samuel@gmail.com'].includes(userEmail.toLowerCase())) {
+    if (userEmail && ['admin@nutfs.org', 'samuel@gmail.com', 'ezekielkwaning@gmail.com'].includes(userEmail.toLowerCase())) {
       await supabase.from('profiles').update({ role: 'admin' }).eq('id', authData.user.id)
-      const url = new URL('/admin', process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000')
       redirect('/admin')
     }
     
@@ -58,7 +57,7 @@ export async function loginAction(data: LoginFormData) {
   // If profile exists but role is 'member', check if this is an admin email anyway
   if (role === 'member') {
     const userEmail = authData.user.email || result.data.email
-    if (userEmail && ['admin@nutfs.org', 'samuel@gmail.com'].includes(userEmail.toLowerCase())) {
+    if (userEmail && ['admin@nutfs.org', 'samuel@gmail.com', 'ezekielkwaning@gmail.com'].includes(userEmail.toLowerCase())) {
       // Upgrade to admin
       await supabase.from('profiles').update({ role: 'admin' }).eq('id', authData.user.id)
       redirect('/admin')
