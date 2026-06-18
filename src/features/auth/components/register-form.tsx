@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { registerSchema, type RegisterFormData } from '../schemas'
 import { registerAction } from '../actions'
@@ -13,12 +13,12 @@ export function RegisterForm() {
   const [showVerifyPassword, setShowVerifyPassword] = useState(false)
   const [isPending, startTransition] = useTransition()
   
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<RegisterFormData>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   })
 
-  const passwordValue = watch('password')
-  const verifyPasswordValue = watch('verifyPassword')
+  const passwordValue = useWatch({ control, name: 'password' })
+  const verifyPasswordValue = useWatch({ control, name: 'verifyPassword' })
 
   const getPasswordStrength = (pw: string) => {
     if (!pw) return null

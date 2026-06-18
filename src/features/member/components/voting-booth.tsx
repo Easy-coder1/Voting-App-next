@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronRight, Vote, AlertCircle, Loader2 } from 'lucide-react'
+import { Check, ChevronRight, AlertCircle, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 type Candidate = { id: string, full_name: string, photo_url: string | null }
 type Position = { id: string, name: string, candidates: Candidate[] }
 type Election = { id: string, title: string, positions: Position[] }
 
-export function VotingBooth({ election, userId }: { election: Election, userId: string }) {
+export function VotingBooth({ election }: { election: Election; userId: string }) {
   const router = useRouter()
   const [selections, setSelections] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -52,8 +52,8 @@ export function VotingBooth({ election, userId }: { election: Election, userId: 
       }
 
       router.push('/dashboard?voted=true')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to submit ballot')
       setIsSubmitting(false)
     }
   }

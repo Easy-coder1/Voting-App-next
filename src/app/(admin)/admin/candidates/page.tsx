@@ -1,52 +1,88 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Trash2, Upload, UserCircle } from 'lucide-react'
+import { Plus, Trash2, UserCircle } from 'lucide-react'
+import type { Candidate, Election, Position } from '@/types/database'
 
 export default function AdminCandidatesPage() {
-  const [elections, setElections] = useState<any[]>([])
-  const [positions, setPositions] = useState<any[]>([])
-  const [candidates, setCandidates] = useState<any[]>([])
+  const [elections, setElections] = useState<Election[]>([])
+  const [positions, setPositions] = useState<Position[]>([])
+  const [candidates, setCandidates] = useState<Candidate[]>([])
   const [selectedElection, setSelectedElection] = useState('')
   const [selectedPosition, setSelectedPosition] = useState('')
-  
-  const supabase = createClient()
+
+  const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
-    loadElections()
-  }, [])
+    supabase
+      .from('elections')
+      .select('*')
+      .order('start_date', { ascending: false })
+      .then(({ data }) => {
+        if (data) setElections(data)
+      })
+  }, [supabase])
 
   useEffect(() => {
-    if (selectedElection) {
-      loadPositions(selectedElection)
-    } else {
-      setPositions([])
-      setCandidates([])
-    }
-  }, [selectedElection])
+    if (!selectedElection) return
+
+    supabase
+      .from('positions')
+      .select('*')
+      .eq('election_id', selectedElection)
+      .then(({ data }) => {
+        if (data) setPositions(data)
+      })
+  }, [selectedElection, supabase])
 
   useEffect(() => {
-    if (selectedPosition) {
-      loadCandidates(selectedPosition)
-    } else {
-      setCandidates([])
-    }
-  }, [selectedPosition])
+    if (!selectedPosition) return
 
-  async function loadElections() {
-    const { data } = await supabase.from('elections').select('*').order('start_date', { ascending: false })
-    if (data) setElections(data)
+    supabase
+      .from('candidates')
+      .select('*')
+      .eq('position_id', selectedPosition)
+      .then(({ data }) => {
+        if (data) setCandidates(data)
+      })
+  }, [selectedPosition, supabase])
+
+  const displayedPositions = selectedElection ? positions : []
+  const displayedCandidates = selectedPosition ? candidates : []
+
+  const refreshPositions = () => {
+    if (!selectedElection) return
+    supabase
+      .from('positions')
+      .select('*')
+      .eq('election_id', selectedElection)
+      .then(({ data }) => {
+        if (data) setPositions(data)
+      })
   }
 
-  async function loadPositions(electionId: string) {
-    const { data } = await supabase.from('positions').select('*').eq('election_id', electionId)
-    if (data) setPositions(data)
+  const refreshCandidates = () => {
+    if (!selectedPosition) return
+    supabase
+      .from('candidates')
+      .select('*')
+      .eq('position_id', selectedPosition)
+      .then(({ data }) => {
+        if (data) setCandidates(data)
+      })
   }
 
-  async function loadCandidates(positionId: string) {
-    const { data } = await supabase.from('candidates').select('*').eq('position_id', positionId)
-    if (data) setCandidates(data)
+  const handleElectionChange = (electionId: string) => {
+    setSelectedElection(electionId)
+    setSelectedPosition('')
+    setPositions([])
+    setCandidates([])
+  }
+
+  const handlePositionChange = (positionId: string) => {
+    setSelectedPosition(positionId)
+    setCandidates([])
   }
 
   const handleCreatePosition = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -55,10 +91,10 @@ export default function AdminCandidatesPage() {
     const formData = new FormData(e.currentTarget)
     await supabase.from('positions').insert({
       election_id: selectedElection,
-      name: formData.get('name')
+      name: formData.get('name') as string,
     })
     e.currentTarget.reset()
-    loadPositions(selectedElection)
+    refreshPositions()
   }
 
   const handleCreateCandidate = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -70,7 +106,7 @@ export default function AdminCandidatesPage() {
 
     if (file && file.size > 0) {
       const ext = file.name.split('.').pop()
-      const fileName = `${Math.random().toString(36).substring(2, 15)}.${ext}`
+      const fileName = `${crypto.randomUUID()}.${ext}`
       const { data } = await supabase.storage.from('candidate-photos').upload(fileName, file)
       if (data) {
         const { data: publicUrlData } = supabase.storage.from('candidate-photos').getPublicUrl(fileName)
@@ -80,18 +116,18 @@ export default function AdminCandidatesPage() {
 
     await supabase.from('candidates').insert({
       position_id: selectedPosition,
-      full_name: formData.get('full_name'),
-      manifesto: formData.get('manifesto'),
-      photo_url
+      full_name: formData.get('full_name') as string,
+      manifesto: formData.get('manifesto') as string,
+      photo_url,
     })
     e.currentTarget.reset()
-    loadCandidates(selectedPosition)
+    refreshCandidates()
   }
 
   async function deleteCandidate(id: string) {
     if (confirm('Delete this candidate?')) {
       await supabase.from('candidates').delete().eq('id', id)
-      loadCandidates(selectedPosition)
+      refreshCandidates()
     }
   }
 
@@ -105,16 +141,16 @@ export default function AdminCandidatesPage() {
       <div className="bg-white border border-slate-200/60 rounded-3xl p-6 shadow-sm mb-8 flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <label className="block text-xs font-semibold text-slate-500 mb-1">Select Election</label>
-          <select value={selectedElection} onChange={e => setSelectedElection(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-church-500 font-medium">
+          <select value={selectedElection} onChange={e => handleElectionChange(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-church-500 font-medium">
             <option value="">-- Choose Election --</option>
             {elections.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
           </select>
         </div>
         <div className="flex-1">
           <label className="block text-xs font-semibold text-slate-500 mb-1">Select Position</label>
-          <select disabled={!selectedElection} value={selectedPosition} onChange={e => setSelectedPosition(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-church-500 font-medium disabled:opacity-50">
+          <select disabled={!selectedElection} value={selectedPosition} onChange={e => handlePositionChange(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-church-500 font-medium disabled:opacity-50">
             <option value="">-- Choose Position --</option>
-            {positions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {displayedPositions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
       </div>
@@ -127,7 +163,7 @@ export default function AdminCandidatesPage() {
             <button type="submit" className="bg-church-600 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-sm hover:bg-church-500 transition-colors">Add</button>
           </form>
           <div className="mt-4 flex flex-wrap gap-2">
-            {positions.map(p => (
+            {displayedPositions.map(p => (
               <span key={p.id} className="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">{p.name}</span>
             ))}
           </div>
@@ -160,7 +196,7 @@ export default function AdminCandidatesPage() {
           </div>
 
           <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {candidates.map(candidate => (
+            {displayedCandidates.map(candidate => (
               <div key={candidate.id} className="bg-white border border-slate-200/60 rounded-3xl p-5 shadow-sm flex items-center gap-4">
                 {candidate.photo_url ? (
                   <img src={candidate.photo_url} alt={candidate.full_name} className="w-16 h-16 rounded-full object-cover border border-slate-200" />
@@ -178,7 +214,7 @@ export default function AdminCandidatesPage() {
                 </button>
               </div>
             ))}
-            {candidates.length === 0 && <p className="text-slate-500 sm:col-span-2 py-8 text-center">No candidates added yet.</p>}
+            {displayedCandidates.length === 0 && <p className="text-slate-500 sm:col-span-2 py-8 text-center">No candidates added yet.</p>}
           </div>
         </div>
       )}

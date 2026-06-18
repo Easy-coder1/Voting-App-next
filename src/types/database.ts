@@ -6,6 +6,25 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+export type AdminElectionSummary = {
+  total_members: number
+  pending_members: number
+  approved_members: number
+  votes_cast: number
+}
+
+export type ElectionResultCandidate = {
+  candidate_id: string
+  full_name: string
+  votes_count: number
+}
+
+export type ElectionResultPosition = {
+  position_id: string
+  position_name: string
+  candidates: ElectionResultCandidate[]
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -191,3 +210,8 @@ export interface Database {
     }
   }
 }
+
+export type Profile = Database['public']['Tables']['profiles']['Row']
+export type Election = Database['public']['Tables']['elections']['Row']
+export type Position = Database['public']['Tables']['positions']['Row']
+export type Candidate = Database['public']['Tables']['candidates']['Row']

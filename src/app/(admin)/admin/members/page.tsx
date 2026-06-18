@@ -1,36 +1,45 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { UserCircle, MoreVertical } from 'lucide-react'
+import type { Profile } from '@/types/database'
 
 export default function AdminMembersPage() {
-  const [members, setMembers] = useState<any[]>([])
+  const [members, setMembers] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
-  useEffect(() => {
-    loadMembers()
-  }, [])
-
-  async function loadMembers() {
-    const { data } = await supabase
+  const refreshMembers = () => {
+    supabase
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false })
-    
-    if (data) setMembers(data)
-    setLoading(false)
+      .then(({ data }) => {
+        if (data) setMembers(data)
+        setLoading(false)
+      })
   }
 
-  async function updateStatus(id: string, status: string) {
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data) setMembers(data)
+        setLoading(false)
+      })
+  }, [supabase])
+
+  async function updateStatus(id: string, status: Profile['approval_status']) {
     await supabase.from('profiles').update({ approval_status: status }).eq('id', id)
-    loadMembers()
+    refreshMembers()
   }
 
   async function toggleVotingRights(id: string, current: boolean) {
     await supabase.from('profiles').update({ voting_rights: !current }).eq('id', id)
-    loadMembers()
+    refreshMembers()
   }
 
   return (
@@ -73,7 +82,7 @@ export default function AdminMembersPage() {
                   <td className="px-6 py-4">
                     <select 
                       value={member.approval_status}
-                      onChange={(e) => updateStatus(member.id, e.target.value)}
+                      onChange={(e) => updateStatus(member.id, e.target.value as Profile['approval_status'])}
                       className={`text-xs font-bold uppercase rounded-full px-2.5 py-1 border-0 focus:ring-0 cursor-pointer ${
                         member.approval_status === 'approved' ? 'bg-emerald-100 text-emerald-800' :
                         member.approval_status === 'pending' ? 'bg-amber-100 text-amber-800' :
