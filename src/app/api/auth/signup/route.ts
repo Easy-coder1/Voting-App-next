@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 export async function POST(request: Request) {
   const { email, password } = await request.json();
 
-  const { data, error } = await signUp(email, password);
+  const { user, error } = await signUp(email, password);
 
   if (error) {
     return NextResponse.json(
@@ -12,5 +12,5 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ user: data.user });
+  return NextResponse.json({ user });
 }
