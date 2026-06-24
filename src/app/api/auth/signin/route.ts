@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/supabaseClient';
 import { signIn } from '@/services/auth-service';
 import { NextResponse } from 'next/server';
 
