@@ -1,31 +1,43 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Trash2 } from 'lucide-react'
+import type { Election } from '@/types/database'
 
 export default function AdminElectionsPage() {
-  const [elections, setElections] = useState<any[]>([])
-  const supabase = createClient()
+  const [elections, setElections] = useState<Election[]>([])
+  const supabase = useMemo(() => createClient(), [])
 
-  useEffect(() => {
-    loadElections()
-  }, [])
-
-  async function loadElections() {
-    const { data } = await supabase.from('elections').select('*').order('start_date', { ascending: false })
-    if (data) setElections(data)
+  const refreshElections = () => {
+    supabase
+      .from('elections')
+      .select('*')
+      .order('start_date', { ascending: false })
+      .then(({ data }) => {
+        if (data) setElections(data)
+      })
   }
 
-  async function updateStatus(id: string, status: string) {
+  useEffect(() => {
+    supabase
+      .from('elections')
+      .select('*')
+      .order('start_date', { ascending: false })
+      .then(({ data }) => {
+        if (data) setElections(data)
+      })
+  }, [supabase])
+
+  async function updateStatus(id: string, status: Election['status']) {
     await supabase.from('elections').update({ status }).eq('id', id)
-    loadElections()
+    refreshElections()
   }
 
   async function deleteElection(id: string) {
     if (confirm('Are you sure? This will delete all positions, candidates, and votes for this election.')) {
       await supabase.from('elections').delete().eq('id', id)
-      loadElections()
+      refreshElections()
     }
   }
 
@@ -33,12 +45,12 @@ export default function AdminElectionsPage() {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
     await supabase.from('elections').insert({
-      title: formData.get('title'),
-      start_date: formData.get('start_date'),
-      end_date: formData.get('end_date'),
+      title: formData.get('title') as string,
+      start_date: formData.get('start_date') as string,
+      end_date: formData.get('end_date') as string,
     })
     e.currentTarget.reset()
-    loadElections()
+    refreshElections()
   }
 
   return (
@@ -83,7 +95,7 @@ export default function AdminElectionsPage() {
                 <div className="flex items-center gap-4">
                   <select 
                     value={election.status}
-                    onChange={(e) => updateStatus(election.id, e.target.value)}
+                    onChange={(e) => updateStatus(election.id, e.target.value as Election['status'])}
                     className={`text-xs font-bold uppercase rounded-full px-3 py-1.5 border-0 cursor-pointer ${
                       election.status === 'open' ? 'bg-emerald-100 text-emerald-800' :
                       election.status === 'upcoming' ? 'bg-amber-100 text-amber-800' :

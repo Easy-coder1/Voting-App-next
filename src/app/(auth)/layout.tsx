@@ -1,5 +1,3 @@
-import Image from 'next/image'
-import Link from 'next/link'
 import { Shield, Zap, Lock } from 'lucide-react'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

@@ -15,7 +15,7 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           supabaseResponse = NextResponse.next({
             request,
           })
@@ -44,24 +44,9 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user) {
-    // Fetch profile to check role
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-      
-    const role = profile?.role || 'member'
-
     if (isAuthRoute) {
       // User is logged in but trying to access login/register -> redirect to dashboard
-      const url = request.nextUrl.clone()
-      url.pathname = role === 'admin' ? '/admin' : '/dashboard'
-      return NextResponse.redirect(url)
-    }
-
-    if (role === 'member' && isAdminRoute) {
-      // Member trying to access admin route -> redirect to dashboard
+      // Admin layout handles the actual role redirect; just go to dashboard by default
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard'
       return NextResponse.redirect(url)

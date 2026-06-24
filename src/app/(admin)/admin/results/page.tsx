@@ -1,49 +1,60 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Trophy, Users, BarChart } from 'lucide-react'
+import type {
+  AdminElectionSummary,
+  Election,
+  ElectionResultPosition,
+} from '@/types/database'
 
 export default function AdminResultsPage() {
-  const [elections, setElections] = useState<any[]>([])
-  const [selectedElection, setSelectedElection] = useState<any>(null)
-  const [results, setResults] = useState<any[]>([])
-  const [stats, setStats] = useState<any>(null)
-  const supabase = createClient()
+  const [elections, setElections] = useState<Election[]>([])
+  const [selectedElectionId, setSelectedElectionId] = useState('')
+  const [results, setResults] = useState<ElectionResultPosition[]>([])
+  const [stats, setStats] = useState<AdminElectionSummary | null>(null)
+  const supabase = useMemo(() => createClient(), [])
+
+  const selectedElection = elections.find(el => el.id === selectedElectionId) ?? null
 
   useEffect(() => {
-    loadElections()
-  }, [])
+    supabase
+      .from('elections')
+      .select('*')
+      .order('start_date', { ascending: false })
+      .then(({ data }) => {
+        if (data) setElections(data)
+      })
+  }, [supabase])
 
   useEffect(() => {
-    if (selectedElection) {
-      loadResults(selectedElection.id)
-    } else {
+    if (!selectedElectionId) return
+
+    Promise.all([
+      supabase.rpc('get_election_results', { p_election_id: selectedElectionId }),
+      supabase.rpc('get_admin_election_summary', { p_election_id: selectedElectionId }),
+    ]).then(([resultsResponse, statsResponse]) => {
+      if (resultsResponse.data) setResults(resultsResponse.data as ElectionResultPosition[])
+      if (statsResponse.data) setStats(statsResponse.data as AdminElectionSummary)
+    })
+  }, [selectedElectionId, supabase])
+
+  const handleElectionChange = (electionId: string) => {
+    setSelectedElectionId(electionId)
+    if (!electionId) {
       setResults([])
       setStats(null)
     }
-  }, [selectedElection])
-
-  async function loadElections() {
-    const { data } = await supabase.from('elections').select('*').order('start_date', { ascending: false })
-    if (data) setElections(data)
-  }
-
-  async function loadResults(electionId: string) {
-    const { data: resultsData } = await supabase.rpc('get_election_results', { p_election_id: electionId })
-    const { data: statsData } = await supabase.rpc('get_admin_election_summary', { p_election_id: electionId })
-    
-    if (resultsData) setResults(resultsData as any)
-    if (statsData) setStats(statsData as any)
   }
 
   async function togglePublish() {
     if (!selectedElection) return
     const newState = !selectedElection.results_published
     await supabase.from('elections').update({ results_published: newState }).eq('id', selectedElection.id)
-    setSelectedElection({ ...selectedElection, results_published: newState })
-    // Refresh election list to reflect state
-    loadElections()
+    setElections(prev =>
+      prev.map(el => el.id === selectedElection.id ? { ...el, results_published: newState } : el)
+    )
   }
 
   return (
@@ -56,7 +67,8 @@ export default function AdminResultsPage() {
       <div className="bg-white border border-slate-200/60 rounded-3xl p-6 shadow-sm mb-8">
         <label className="block text-xs font-semibold text-slate-500 mb-2">Select Election</label>
         <select 
-          onChange={e => setSelectedElection(elections.find(el => el.id === e.target.value) || null)} 
+          value={selectedElectionId}
+          onChange={e => handleElectionChange(e.target.value)} 
           className="w-full max-w-md px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-church-500 font-medium"
         >
           <option value="">-- Choose Election --</option>
@@ -117,17 +129,15 @@ export default function AdminResultsPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {results.map((pos: any) => {
-              const totalPosVotes = pos.candidates.reduce((sum: number, c: any) => sum + c.votes_count, 0)
-              // Sort descending
+            {results.map((pos) => {
+              const totalPosVotes = pos.candidates.reduce((sum, c) => sum + c.votes_count, 0)
               const sortedCandidates = [...pos.candidates].sort((a, b) => b.votes_count - a.votes_count)
-              const winner = sortedCandidates[0]
 
               return (
                 <div key={pos.position_id} className="bg-white border border-slate-200/60 rounded-3xl p-6 shadow-sm">
                   <h3 className="font-heading text-xl font-bold text-slate-900 mb-6 pb-4 border-b border-slate-100">{pos.position_name}</h3>
                   <div className="space-y-5">
-                    {sortedCandidates.map((c: any, index: number) => {
+                    {sortedCandidates.map((c, index) => {
                       const percentage = totalPosVotes > 0 ? (c.votes_count / totalPosVotes) * 100 : 0
                       const isWinner = index === 0 && c.votes_count > 0 && selectedElection.status === 'closed'
                       

@@ -1,37 +1,40 @@
 'use client'
 
 import { Users, UserCheck, ShieldCheck, Vote } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import type { AdminElectionSummary } from '@/types/database'
 
 export default function AdminAnalyticsPage() {
-  const [stats, setStats] = useState({ total_members: 0, pending_members: 0, approved_members: 0, votes_cast: 0 })
+  const [stats, setStats] = useState<AdminElectionSummary>({
+    total_members: 0,
+    pending_members: 0,
+    approved_members: 0,
+    votes_cast: 0,
+  })
   const [loading, setLoading] = useState(true)
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
-    async function loadStats() {
-      // First get the active election ID to pass to the RPC
-      const { data: elections } = await supabase
-        .from('elections')
-        .select('id')
-        .eq('status', 'open')
-        .limit(1)
-        
-      const activeElectionId = elections?.[0]?.id || '00000000-0000-0000-0000-000000000000'
+    supabase
+      .from('elections')
+      .select('id')
+      .eq('status', 'open')
+      .limit(1)
+      .then(({ data: elections }) => {
+        const activeElectionId = elections?.[0]?.id || '00000000-0000-0000-0000-000000000000'
 
-      const { data, error } = await supabase.rpc('get_admin_election_summary', {
-        p_election_id: activeElectionId
+        return supabase.rpc('get_admin_election_summary', {
+          p_election_id: activeElectionId,
+        })
       })
-      
-      if (!error && data) {
-        setStats(data as any)
-      }
-      setLoading(false)
-    }
-
-    loadStats()
-  }, [])
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setStats(data as AdminElectionSummary)
+        }
+        setLoading(false)
+      })
+  }, [supabase])
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -84,7 +87,6 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      {/* Chart placeholder (using a simple visual instead of installing complex chart lib for now to save time) */}
       <div className="bg-white border border-slate-200/60 rounded-3xl p-6 shadow-sm mb-8">
         <h2 className="text-lg font-bold text-slate-900 mb-6">Approval Status Breakdown</h2>
         <div className="flex items-center gap-8">

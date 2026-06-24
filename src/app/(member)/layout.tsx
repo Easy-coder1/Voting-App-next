@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { LayoutDashboard, Vote, User, LogOut, CheckSquare } from 'lucide-react'
+import { LayoutDashboard, User, LogOut, CheckSquare } from 'lucide-react'
 import { signOutAction } from '@/features/auth/actions'
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {

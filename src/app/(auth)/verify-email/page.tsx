@@ -18,7 +18,7 @@ export default function VerifyEmailPage() {
       </h2>
       
       <p className="text-slate-500 mb-8">
-        We've sent a verification link to your email address. Please click the link to verify your account and continue.
+        We&apos;ve sent a verification link to your email address. Please click the link to verify your account and continue.
       </p>
 
       <Link 

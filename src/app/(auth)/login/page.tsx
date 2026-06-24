@@ -26,7 +26,7 @@ export default function LoginPage() {
       <div>
         <h2 className="font-heading text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Welcome Back</h2>
         <p className="mt-2 text-sm text-slate-500">
-          Don't have an account?{' '}
+          Don&apos;t have an account?{' '}
           <Link href="/register" className="font-bold text-church-600 hover:text-church-500 transition-colors">Create one</Link>
         </p>
       </div>

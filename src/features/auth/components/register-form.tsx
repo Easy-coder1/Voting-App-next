@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { registerSchema, type RegisterFormData } from '../schemas'
 import { registerAction } from '../actions'
@@ -13,12 +13,12 @@ export function RegisterForm() {
   const [showVerifyPassword, setShowVerifyPassword] = useState(false)
   const [isPending, startTransition] = useTransition()
   
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<RegisterFormData>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   })
 
-  const passwordValue = watch('password')
-  const verifyPasswordValue = watch('verifyPassword')
+  const passwordValue = useWatch({ control, name: 'password' })
+  const verifyPasswordValue = useWatch({ control, name: 'verifyPassword' })
 
   const getPasswordStrength = (pw: string) => {
     if (!pw) return null
@@ -74,40 +74,10 @@ export function RegisterForm() {
 
         <div>
           <div className="relative">
-            <input {...register('otherName')} id="other-name" type="text" placeholder=" " className="premium-input peer" />
-            <label htmlFor="other-name" className="absolute text-sm text-slate-400 duration-300 transform -translate-y-4 scale-75 top-5 z-10 origin-[0] left-5 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-4 peer-focus:text-church-600 peer-focus:font-semibold peer-not-placeholder-shown:text-church-600 peer-not-placeholder-shown:font-semibold bg-transparent">Other Name (Optional)</label>
-          </div>
-        </div>
-
-        <div>
-          <div className="relative">
             <input {...register('email')} id="email" type="email" autoComplete="email" placeholder=" " className={`premium-input peer ${errors.email ? 'field-error' : ''}`} />
             <label htmlFor="email" className="absolute text-sm text-slate-400 duration-300 transform -translate-y-4 scale-75 top-5 z-10 origin-[0] left-5 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-4 peer-focus:text-church-600 peer-focus:font-semibold peer-not-placeholder-shown:text-church-600 peer-not-placeholder-shown:font-semibold bg-transparent">Email Address</label>
           </div>
           {errors.email && <p className="field-error-text">{errors.email.message}</p>}
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <div className="relative">
-              <input {...register('programme')} id="programme" type="text" placeholder=" " className={`premium-input peer ${errors.programme ? 'field-error' : ''}`} />
-              <label htmlFor="programme" className="absolute text-sm text-slate-400 duration-300 transform -translate-y-4 scale-75 top-5 z-10 origin-[0] left-5 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-4 peer-focus:text-church-600 peer-focus:font-semibold peer-not-placeholder-shown:text-church-600 peer-not-placeholder-shown:font-semibold bg-transparent">Programme</label>
-            </div>
-            {errors.programme && <p className="field-error-text">{errors.programme.message}</p>}
-          </div>
-          <div>
-            <div className="relative">
-              <select {...register('level')} id="level" className={`premium-input peer text-slate-900 ${errors.level ? 'field-error' : ''}`}>
-                <option value="">Select Level</option>
-                <option value="100">100 Level</option>
-                <option value="200">200 Level</option>
-                <option value="300">300 Level</option>
-                <option value="400">400 Level</option>
-                <option value="500">500 Level</option>
-              </select>
-            </div>
-            {errors.level && <p className="field-error-text">{errors.level.message}</p>}
-          </div>
         </div>
 
         <div>
